@@ -248,11 +248,12 @@ public class AttributeDataAccessor(SymbolAccessor symbolAccessor)
         while (memberRefOperation != null)
         {
             memberPath.Add(memberRefOperation.Member);
-            memberRefOperation = memberRefOperation.GetFirstChildOperation() as IMemberReferenceOperation;
 
             // if not fullNameOf only consider the last member path segment
-            if (!fullNameOf && memberPath.Count > 1)
+            if (!fullNameOf)
                 break;
+
+            memberRefOperation = memberRefOperation.GetFirstChildOperation() as IMemberReferenceOperation;
         }
 
         memberPath.Reverse();

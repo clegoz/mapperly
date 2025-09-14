@@ -177,6 +177,47 @@ public class ObjectPropertyTest
     }
 
     [Fact]
+    public void WithManualMappedPropertyUsingNameofWithNestedMembersShouldHaveSourceMemberNotFoundDiagnostic()
+    {
+        var source = TestSourceBuilder.MapperWithBodyAndTypes(
+            "[MapProperty(nameof(A.Value.StringValue), nameof(C.StringValue)] partial C Map(A source);",
+            "class A { public B Value { get; set; } }",
+            "class B { public string StringValue { get; set; } }",
+            "class C { public string StringValue { get; set; } }"
+        );
+
+        TestHelper
+            .GenerateMapper(source, TestHelperOptions.AllowDiagnostics)
+            .Should()
+            .HaveDiagnostic(
+                DiagnosticDescriptors.ConfiguredMappingSourceMemberNotFound,
+                "Specified member StringValue on source type A was not found"
+            );
+    }
+
+    [Fact]
+    public void WithManualMappedPropertyUsingFullNameOf()
+    {
+        var source = TestSourceBuilder.MapperWithBodyAndTypes(
+            "[MapProperty(nameof(@A.Value.StringValue), nameof(C.StringValue)] partial C Map(A source);",
+            "class A { public B Value { get; set; } }",
+            "class B { public string StringValue { get; set; } }",
+            "class C { public string StringValue { get; set; } }"
+        );
+
+        TestHelper
+            .GenerateMapper(source)
+            .Should()
+            .HaveMapMethodBody(
+                """
+                var target = new global::C();
+                target.StringValue = source.Value.StringValue;
+                return target;
+                """
+            );
+    }
+
+    [Fact]
     public void WithManualMappedPropertyDuplicatedAndNullFilter()
     {
         var source = TestSourceBuilder.MapperWithBodyAndTypes(
